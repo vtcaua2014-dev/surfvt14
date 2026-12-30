@@ -22,7 +22,7 @@ jobs:
       - name: Checkout audit tooling only
         uses: actions/checkout@v4
         with:
-          ref: \${{ github.sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 1
           sparse-checkout: |
             .github/workflows
@@ -33,7 +33,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: "pip"
 
       - name: Install Unity extraction and OCR tools
         run: |
@@ -44,9 +43,9 @@ jobs:
 
       - name: Decode and inspect every tracked build and source file
         env:
-          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
-          GITHUB_REPOSITORY: \${{ github.repository }}
-          GITHUB_SHA: \${{ github.sha }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_SHA: ${{ github.sha }}
         run: python scripts/audit_unity_brand.py
 
       - name: Upload complete audit and extracted image evidence
