@@ -1,0 +1,59 @@
+name: Audit all Unity builds for SurfVT14 branding
+
+on:
+  push:
+    paths:
+      - "scripts/audit_unity_brand.py"
+      - ".github/workflows/audit-unity-brand.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unity-brand-audit
+  cancel-in-progress: false
+
+jobs:
+  inspect-all-builds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout audit tooling only
+        uses: actions/checkout@v4
+        with:
+          ref: \${{ github.sha }}
+          fetch-depth: 1
+          sparse-checkout: |
+            .github/workflows
+            scripts
+          sparse-checkout-cone-mode: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Unity extraction and OCR tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr
+          python -m pip install --upgrade pip
+          python -m pip install UnityPy Pillow brotli
+
+      - name: Decode and inspect every tracked build and source file
+        env:
+          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: \${{ github.repository }}
+          GITHUB_SHA: \${{ github.sha }}
+        run: python scripts/audit_unity_brand.py
+
+      - name: Upload complete audit and extracted image evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surfvt14-complete-brand-audit
+          path: audit-output/
+          if-no-files-found: warn
+          retention-days: 14
