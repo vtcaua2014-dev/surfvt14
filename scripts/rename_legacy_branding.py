@@ -47,7 +47,7 @@ def main():
         raise RuntimeError("GITHUB_TOKEN is required")
     repo_info = api("GET", f"/repos/{REPO}")
     branch = repo_info["default_branch"]
-    ref_path = f"/repos/{REPO}/git/ref/heads/{branch}"
+    ref_path = f"/repos/{REPO}/git/refs/heads/{branch}"
     ref = api("GET", ref_path)
     parent_sha = ref["object"]["sha"]
     commit_data = api("GET", f"/repos/{REPO}/git/commits/{parent_sha}")
