@@ -24,6 +24,7 @@ cache = {}
 
 def request_bytes(url, api=False):
     headers = {"User-Agent": "Player14-brand-audit"}
+    if TOKEN: headers["Authorization"] = "Bearer " + TOKEN
     if api:
         headers["Accept"] = "application/vnd.github+json"
         if TOKEN: headers["Authorization"] = "Bearer " + TOKEN
