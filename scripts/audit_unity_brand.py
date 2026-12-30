@@ -206,7 +206,9 @@ def main():
         if target_repo == primary_repo:
             SHA = primary_sha
         else:
-            commit_url = f"https://api.github.com/repos/{REPO}/commits/HEAD"
+            repo_info_url = f"https://api.github.com/repos/{REPO}"
+            default_branch = json.loads(request_bytes(repo_info_url, True).decode("utf-8"))["default_branch"]
+            commit_url = f"https://api.github.com/repos/{REPO}/commits/{default_branch}"
             SHA = json.loads(request_bytes(commit_url, True).decode("utf-8"))["sha"]
 
         api = f"https://api.github.com/repos/{REPO}/git/trees/{SHA}?recursive=1"
