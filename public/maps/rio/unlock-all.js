@@ -397,7 +397,7 @@
   ];
 
   // Compartilha somente uma cópia imutável com o reforço de persistência.
-  window.__SURFVT14_UNLOCK_BYTES = SAVE_BYTES.slice();
+  window.__PLAYER14_UNLOCK_BYTES = SAVE_BYTES.slice();
   function noSaveError() {
     var e = new Error("Ainda não existe save neste navegador. Entre no jogo primeiro para gerar o save.");
     e.code = "NO_SAVE";

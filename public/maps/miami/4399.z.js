@@ -2200,7 +2200,7 @@ var my4399UnityModule = (function() {
 
         function _JS_PokiSDK_commercialBreak() {
             if (typeof window.commercialBreak === "function") window.commercialBreak();
-            else console.warn("[surfvt14] window.commercialBreak ausente")
+            else console.warn("[player14] window.commercialBreak ausente")
         }
 
         function _JS_PokiSDK_customEvent(noun, verb, json) {
@@ -2266,7 +2266,7 @@ var my4399UnityModule = (function() {
 
         function _JS_PokiSDK_rewardedBreak() {
             if (typeof window.rewardedBreak === "function") window.rewardedBreak();
-            else console.warn("[surfvt14] window.rewardedBreak ausente")
+            else console.warn("[player14] window.rewardedBreak ausente")
         }
 
         function _JS_PokiSDK_roundEnd(identifier) {

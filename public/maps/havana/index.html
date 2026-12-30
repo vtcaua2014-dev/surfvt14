@@ -15,8 +15,8 @@
 
 
 </style>
-  <script src="./4399.z.js?v=surfvt14-5"></script>
-  <script src="./UnityLoader.2019.2.js?v=surfvt14-4"></script>
+  <script src="./4399.z.js?v=player14-5"></script>
+  <script src="./UnityLoader.2019.2.js?v=player14-4"></script>
   <script src="/chronometers/save-bootstrap.js"></script>
 </head>
 <body>
@@ -31,7 +31,7 @@
       var isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 900);
       var modeName = 'Havana · Build original';
       document.getElementById('mode').textContent = modeName;
-      window.__surfVT14 = { map: 'Havana', version: '2019.4.18f1' };
+      window.__player14 = { map: 'Havana', version: '2019.4.18f1' };
       function announce(type, extra) { try { parent.postMessage(Object.assign({ type: type, map: 'havana' }, extra || {}), '*'); } catch (e) {} }
       function noResult() { return Promise.resolve(); }
 
@@ -81,7 +81,7 @@
 
 
       // Configurações recebidas do hub: volume, limite de FPS e modo de exibição.
-      window.__surfVT14Settings = window.__surfVT14Settings || {};
+      window.__player14Settings = window.__player14Settings || {};
       // A opção UNLOCKED precisa escapar do limite nativo do requestAnimationFrame.
       // Os modos numéricos continuam respeitando o limite escolhido pelo usuário.
       // Read the hub settings from the URL before Unity creates its first
@@ -90,19 +90,19 @@
       try {
         var initialHubSettings = params.get('hubSettings');
         var initialSettings = initialHubSettings ? JSON.parse(initialHubSettings) : {};
-        window.__surfVT14FrameCap = String(initialSettings.fpsCap || 'unlocked');
-      } catch (e) { window.__surfVT14FrameCap = 'unlocked'; }
+        window.__player14FrameCap = String(initialSettings.fpsCap || 'unlocked');
+      } catch (e) { window.__player14FrameCap = 'unlocked'; }
       (function installFrameScheduler() {
         var nativeRAF = window.requestAnimationFrame ? window.requestAnimationFrame.bind(window) : null;
         var nativeCancel = window.cancelAnimationFrame ? window.cancelAnimationFrame.bind(window) : null;
         function normalizedCap() {
-          var cap = String(window.__surfVT14FrameCap || 'unlocked').toLowerCase();
+          var cap = String(window.__player14FrameCap || 'unlocked').toLowerCase();
           return cap === '30' || cap === '60' || cap === '120' || cap === '240' ? cap : 'unlocked';
         }
-        window.__surfVT14SetFrameCap = function (cap) {
+        window.__player14SetFrameCap = function (cap) {
           var value = String(cap || 'unlocked').toLowerCase();
-          window.__surfVT14FrameCap = /^(30|60|120|240)$/.test(value) ? value : 'unlocked';
-          document.documentElement.dataset.surfvt14FpsCap = window.__surfVT14FrameCap;
+          window.__player14FrameCap = /^(30|60|120|240)$/.test(value) ? value : 'unlocked';
+          document.documentElement.dataset.player14FpsCap = window.__player14FrameCap;
         };
         window.requestAnimationFrame = function (callback) {
           var cap = normalizedCap();
@@ -114,15 +114,15 @@
           window.clearTimeout(id);
           if (nativeCancel) nativeCancel(id);
         };
-        window.__surfVT14SetFrameCap(window.__surfVT14FrameCap);
+        window.__player14SetFrameCap(window.__player14FrameCap);
       })();
 
-      function applySurfVT14Settings(settings) {
+      function applyPlayer14Settings(settings) {
         settings = settings || {};
-        window.__surfVT14Settings = Object.assign(window.__surfVT14Settings, settings);
+        window.__player14Settings = Object.assign(window.__player14Settings, settings);
         var volume = Math.max(0, Math.min(100, Number(settings.volume == null ? 100 : settings.volume)));
-        document.documentElement.style.setProperty('--surfvt14-volume', String(volume / 100));
-        window.__surfVT14SetFrameCap ? window.__surfVT14SetFrameCap(settings.fpsCap) : (window.__surfVT14FrameCap = settings.fpsCap || 'unlocked');
+        document.documentElement.style.setProperty('--player14-volume', String(volume / 100));
+        window.__player14SetFrameCap ? window.__player14SetFrameCap(settings.fpsCap) : (window.__player14FrameCap = settings.fpsCap || 'unlocked');
         if (window.unityInstance && typeof window.unityInstance.SendMessage === 'function') {
           ['AudioListener', 'GameManager', 'PokiUnitySDK'].forEach(function (target) {
             try { window.unityInstance.SendMessage(target, 'SetVolume', String(volume / 100)); } catch (e) {}
@@ -131,8 +131,8 @@
       }
       window.addEventListener('message', function (event) {
         if (!event.data) return;
-        if (event.data.type === 'SURFVT14_HUB_SETTINGS') applySurfVT14Settings(event.data.settings);
-        if (event.data.type === 'SURFVT14_FRAME_CAP') { window.__surfVT14SetFrameCap ? window.__surfVT14SetFrameCap(event.data.fpsCap) : (window.__surfVT14FrameCap = event.data.fpsCap || 'unlocked'); }
+        if (event.data.type === 'PLAYER14_HUB_SETTINGS') applyPlayer14Settings(event.data.settings);
+        if (event.data.type === 'PLAYER14_FRAME_CAP') { window.__player14SetFrameCap ? window.__player14SetFrameCap(event.data.fpsCap) : (window.__player14FrameCap = event.data.fpsCap || 'unlocked'); }
       });
 
       window.initPokiBridge = function (name) {
@@ -197,7 +197,7 @@
       try { parent.showUnitywebNoSupport = window.showUnitywebNoSupport; } catch (e) {}
 
       // ---- Armazenamento seguro (pode lançar SecurityError em iframe/3rd-party) ----
-      var saveReloadKey = 'surfvt14-havana-save-ready';
+      var saveReloadKey = 'player14-havana-save-ready';
       function store(op, key, value) {
         try {
           if (op === 'get') return window.sessionStorage.getItem(key);
@@ -267,20 +267,20 @@
       function reportBuildError(error) {
         var info = webglReport();
         var message = error && error.message ? error.message : String(error || 'Falha desconhecida no UnityLoader');
-        console.error('[surfvt14] ' + message, info);
+        console.error('[player14] ' + message, info);
         setStatus('FALHA AO INICIAR', true);
         document.getElementById('error').textContent = message + ' · ' + info.webgl + ' · WASM ' + (info.wasm ? 'OK' : 'INDISPONÍVEL');
         document.getElementById('error').classList.add('show');
         document.getElementById('retry').classList.add('show');
-        announce('SURFVT14_GAME_ERROR', { message: message, diagnostics: info });
+        announce('PLAYER14_GAME_ERROR', { message: message, diagnostics: info });
       }
 
       function revealGame() {
         if (announcedReady) return;
         announcedReady = true;
         document.getElementById('loading').classList.add('done');
-        announce('SURFVT14_GAME_PROGRESS', { progress: 1 });
-        announce('SURFVT14_GAME_READY');
+        announce('PLAYER14_GAME_PROGRESS', { progress: 1 });
+        announce('PLAYER14_GAME_READY');
         try { if (typeof window.scheduleInfiniteSaveRefresh === 'function') window.scheduleInfiniteSaveRefresh(); } catch (e) {}
       }
 
@@ -304,17 +304,17 @@
 
       (function installHubRuntimeBridge() {
         var enabled = false;
-        try { enabled = window.localStorage.getItem('surfvt14BoardTripleTap') === 'true'; } catch (e) {}
-        window.SurfVT14BoardTripleTap = { isEnabled: function(){ return enabled; }, setEnabled: function(value){ enabled=!!value; try{ window.localStorage.setItem('surfvt14BoardTripleTap', enabled?'true':'false'); }catch(e){} }, getStatus:function(){ return { enabled: enabled, taps: 3 }; } };
-        window.__surfVT14TripleTap = enabled;
+        try { enabled = window.localStorage.getItem('player14BoardTripleTap') === 'true'; } catch (e) {}
+        window.Player14BoardTripleTap = { isEnabled: function(){ return enabled; }, setEnabled: function(value){ enabled=!!value; try{ window.localStorage.setItem('player14BoardTripleTap', enabled?'true':'false'); }catch(e){} }, getStatus:function(){ return { enabled: enabled, taps: 3 }; } };
+        window.__player14TripleTap = enabled;
         function applyHubSaturation(level) {
           var value = level === 'off' ? 1 : level === 'low' ? 1.25 : level === 'medium' ? 1.5 : 1.9;
           var target = document.getElementById('game') || document.body;
           target.style.filter = 'saturate(' + value + ')';
-          target.setAttribute('data-surfvt14-saturation', String(level || 'off'));
+          target.setAttribute('data-player14-saturation', String(level || 'off'));
         }
-        try { var savedHub = JSON.parse(window.localStorage.getItem('surfvt14-settings') || '{}'); applyHubSaturation(savedHub.saturation || 'off'); } catch (e) { applyHubSaturation('off'); }
-        window.addEventListener('message', function(event) { if (event.data && event.data.type === 'SURFVT14_HUB_SETTINGS') { var cfg = event.data.settings || {}; applyHubSaturation(cfg.saturation || 'off'); if (window.SurfVT14BoardTripleTap) window.SurfVT14BoardTripleTap.setEnabled(!!cfg.hoverboard); } });
+        try { var savedHub = JSON.parse(window.localStorage.getItem('player14-settings') || '{}'); applyHubSaturation(savedHub.saturation || 'off'); } catch (e) { applyHubSaturation('off'); }
+        window.addEventListener('message', function(event) { if (event.data && event.data.type === 'PLAYER14_HUB_SETTINGS') { var cfg = event.data.settings || {}; applyHubSaturation(cfg.saturation || 'off'); if (window.Player14BoardTripleTap) window.Player14BoardTripleTap.setEnabled(!!cfg.hoverboard); } });
         function requestStorage() { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){}); } catch(e){} try { if (typeof window.applyInfiniteSave === 'function') window.applyInfiniteSave(); } catch(e){} }
         ['pointerdown','touchstart','click','keydown'].forEach(function(type){ window.addEventListener(type, requestStorage, {capture:true, passive:true}); });
       })();
@@ -322,7 +322,7 @@
         var info = webglReport();
         document.getElementById('device').textContent = info.mobile ? 'MOBILE' : 'DESKTOP';
         document.getElementById('webgl').textContent = info.webgl;
-        window.showUnitywebNoSupport = function () { console.warn('[surfvt14] UnityLoader compatibility warning', info); };
+        window.showUnitywebNoSupport = function () { console.warn('[player14] UnityLoader compatibility warning', info); };
         window.addEventListener('error', function (event) { if (event && event.message && /wasm|webgl|unity/i.test(event.message)) reportBuildError(event.message); });
         window.addEventListener('unhandledrejection', function (event) { var reason = event && event.reason; if (reason) reportBuildError(reason); });
         if (window.UnityLoader && UnityLoader.Error) UnityLoader.Error.popup = function (error) { reportBuildError(error || 'UnityLoader encontrou um erro'); };
@@ -343,7 +343,7 @@
       })();
       function startUnity() {
         setStatus('CARREGANDO ARQUIVOS', false);
-        withTimeout(window.__SURFVT14_SAVE_READY_PROMISE || prepareSave(), 9000, [{ ready: false }]).then(function () {
+        withTimeout(window.__PLAYER14_SAVE_READY_PROMISE || prepareSave(), 9000, [{ ready: false }]).then(function () {
           return withTimeout(checkBuildFiles(), 12000, null);
         }).then(function (manifest) {
           if (!manifest) throw new Error('Tempo esgotado ao carregar o manifesto Unity');
@@ -354,13 +354,13 @@
           }).then(function (wasmBinary) {
             window.unityGame = window.unityInstance = UnityLoader.instantiate('game', configPath, {
             Module: { wasmBinary: wasmBinary, wasmTableSize: 126009, instantiateWasm: function (imports, receive) { WebAssembly.instantiate(wasmBinary, imports).then(function (result) { receive(result.instance, result.module); }).catch(function (error) { reportBuildError(error); }); return {}; }, onRuntimeInitialized: function () { setStatus('PREPARANDO A PISTA', false); pokiReady = true; window.pokiReady = true; if (!bridgeName) bridgeName = 'PokiUnitySDK'; notifyPokiReady(); try { window.PokiSDK.gameLoadingFinished(); } catch (e) {} } },
-            onProgress: function (_, value) { var raw = Number(value) || 0; var progress = Math.max(0, Math.min(1, raw > 1 ? raw / 100 : raw)); document.getElementById('fill').style.width = Math.round(progress * 100) + '%'; document.getElementById('percent').textContent = Math.round(progress * 100) + '%'; announce('SURFVT14_GAME_PROGRESS', { progress: progress }); if (progress >= 1) { setStatus('PREPARANDO A PISTA', false); if (!watchdogArmed) { watchdogArmed = true; window.setTimeout(function () { if (!announcedReady) { console.warn('[surfvt14] Unity nao confirmou a inicializacao a tempo; liberando a tela.'); revealGame(); } }, 45000); } if (isMobile && !window.__mobileWatchdogArmed) { window.__mobileWatchdogArmed = true; window.setTimeout(function () { if (!announcedReady) { console.warn('[surfvt14] watchdog mobile: liberando apos downloads concluidos.'); revealGame(); } }, 15000); } } },
+            onProgress: function (_, value) { var raw = Number(value) || 0; var progress = Math.max(0, Math.min(1, raw > 1 ? raw / 100 : raw)); document.getElementById('fill').style.width = Math.round(progress * 100) + '%'; document.getElementById('percent').textContent = Math.round(progress * 100) + '%'; announce('PLAYER14_GAME_PROGRESS', { progress: progress }); if (progress >= 1) { setStatus('PREPARANDO A PISTA', false); if (!watchdogArmed) { watchdogArmed = true; window.setTimeout(function () { if (!announcedReady) { console.warn('[player14] Unity nao confirmou a inicializacao a tempo; liberando a tela.'); revealGame(); } }, 45000); } if (isMobile && !window.__mobileWatchdogArmed) { window.__mobileWatchdogArmed = true; window.setTimeout(function () { if (!announcedReady) { console.warn('[player14] watchdog mobile: liberando apos downloads concluidos.'); revealGame(); } }, 15000); } } },
             onsuccess: function () { scheduleStartupReveal(); },
             onerror: reportBuildError
             });
             window.setTimeout(function () {
               if (!announcedReady && window.unityInstance) {
-                console.warn('[surfvt14] watchdog de inicializacao prolongada; liberando a tela.');
+                console.warn('[player14] watchdog de inicializacao prolongada; liberando a tela.');
                 revealGame();
               }
             }, 90000);
@@ -371,7 +371,7 @@
       startUnity();
 
       addEventListener('message', function (event) {
-        if (event.data && event.data.type === 'SURFVT14_GAME_INFO') announce('SURFVT14_GAME_READY');
+        if (event.data && event.data.type === 'PLAYER14_GAME_INFO') announce('PLAYER14_GAME_READY');
       });
     })();
   </script>

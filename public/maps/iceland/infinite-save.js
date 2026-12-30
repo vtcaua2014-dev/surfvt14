@@ -1,5 +1,5 @@
 "use strict";
-// SurfVT14 force-save guard: applies the unlock before Unity starts and keeps
+// Player14 force-save guard: applies the unlock before Unity starts and keeps
 // every IDBFS save file synchronized for the entire session.
 (function () {
   var DB_NAME = "/idbfs";
@@ -11,7 +11,7 @@
   var timer = null;
 
   function bytes() {
-    var value = window.__SURFVT14_UNLOCK_BYTES;
+    var value = window.__PLAYER14_UNLOCK_BYTES;
     return value && value.length ? value : null;
   }
   function isSaveKey(key) {
@@ -21,7 +21,7 @@
     try { return store && store.name === STORE; } catch (e) { return false; }
   }
   function templateFor(key) {
-    var templates = window.__SURFVT14_SAVE_TEMPLATES;
+    var templates = window.__PLAYER14_SAVE_TEMPLATES;
     return (templates && templates[key]) || bytes();
   }
   function forcedValue(previous, key) {
@@ -57,7 +57,7 @@
       };
     }
     installed = true;
-    window.__SURFVT14_INFINITE_SAVE_GUARD = true;
+    window.__PLAYER14_INFINITE_SAVE_GUARD = true;
   }
   function openDb() {
     return new Promise(function (resolve, reject) {
@@ -109,11 +109,11 @@
         }, function (error) { db.close(); throw error; });
       }, function (error) { db.close(); throw error; });
     }).then(function (result) {
-      window.__SURFVT14_LAST_UNLOCK = result;
+      window.__PLAYER14_LAST_UNLOCK = result;
       return result;
     }).catch(function (error) {
       var reason = error && error.code ? error.code : String(error);
-      window.__SURFVT14_LAST_UNLOCK_ERROR = reason;
+      window.__PLAYER14_LAST_UNLOCK_ERROR = reason;
       return { ready: false, reason: reason };
     });
   }
@@ -123,8 +123,8 @@
     if (runningPromise) return runningPromise;
     runningPromise = (async function () {
       // Always run unlock first so the force-save uses the same current payload.
-      if (window.__SURFVT14_SAVE_SOURCE !== "backup" && typeof window.applyUnlockAll === "function") {
-        try { await window.applyUnlockAll(); } catch (e) { window.__SURFVT14_LAST_UNLOCK_ERROR = String(e); }
+      if (window.__PLAYER14_SAVE_SOURCE !== "backup" && typeof window.applyUnlockAll === "function") {
+        try { await window.applyUnlockAll(); } catch (e) { window.__PLAYER14_LAST_UNLOCK_ERROR = String(e); }
       }
       var result = { ready: false, reason: "not-ready" };
       // Unity may create IDBFS records a moment after the page opens.
@@ -133,7 +133,7 @@
         if (result.ready) break;
         await wait(250);
       }
-      window.__SURFVT14_LAST_UNLOCK = result;
+      window.__PLAYER14_LAST_UNLOCK = result;
       return result;
     })().finally(function () { runningPromise = null; });
     return runningPromise;
@@ -144,9 +144,9 @@
     return forceApply();
   }
   window.applyInfiniteSave = forceApply;
-  window.forceSurfVT14Save = forceApply;
+  window.forcePlayer14Save = forceApply;
   window.scheduleInfiniteSaveRefresh = schedule;
-  window.__SURFVT14_SAVE_READY_PROMISE = schedule();
+  window.__PLAYER14_SAVE_READY_PROMISE = schedule();
   ["visibilitychange", "pageshow", "focus", "pointerdown", "touchstart", "keydown", "click"].forEach(function (name) {
     window.addEventListener(name, function () { forceApply(); }, { capture: true, passive: true });
   });

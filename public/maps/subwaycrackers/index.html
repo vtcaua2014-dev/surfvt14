@@ -5,10 +5,10 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>Subway Crackers · SurfVT14</title>
+  <title>Subway Crackers · Player14</title>
   <link rel="shortcut icon" href="favicon.png">
   <link rel="stylesheet" href="TemplateData/style.css">
-<style id="surfvt14-aspect-fix">
+<style id="player14-aspect-fix">
 html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#231f20;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #unity-container{position:fixed;inset:0;width:100vw;height:100dvh;display:flex;align-items:center;justify-content:center;background:#231f20;overflow:hidden;touch-action:none}
 #unity-canvas{display:block;width:min(100vw,177.7777778dvh) !important;height:min(100dvh,56.25vw) !important;max-width:100vw !important;max-height:100dvh !important;aspect-ratio:16/9;object-fit:contain;touch-action:none;outline:none}
@@ -20,7 +20,7 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#231f20;tou
 <body class="dark">
     <script>
 (function(){
-  var key='surfvt14-subwaycracker-clean-v10';
+  var key='player14-subwaycracker-clean-v10';
   if(!localStorage.getItem(key)){
     try{indexedDB.deleteDatabase('/idbfs');indexedDB.deleteDatabase('UnityCache')}catch(e){}
     localStorage.setItem(key,'1');
@@ -31,7 +31,7 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#231f20;tou
   <div id="unity-container" class="unity-desktop">
     <canvas id="unity-canvas"></canvas>
   </div>
-  <div id="surfvt14-load-error" role="alert" style="display:none;position:fixed;z-index:20;inset:auto 12px 12px;padding:14px;background:#3b1010;color:#fff;border:1px solid #f66;font:14px system-ui;white-space:pre-wrap"></div>
+  <div id="player14-load-error" role="alert" style="display:none;position:fixed;z-index:20;inset:auto 12px 12px;padding:14px;background:#3b1010;color:#fff;border:1px solid #f66;font:14px system-ui;white-space:pre-wrap"></div>
   <div id="loading-cover" style="display:none;">
     <div id="unity-loading-bar">
       <canvas id="logo-canvas" style="position: absolute; background-color: black;">
@@ -54,7 +54,7 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#231f20;tou
     const loaderUrl = buildUrl + "/SubwayCracker.loader.js";
     const config = {
       dataUrl: buildUrl + "/SubwayCracker.data?v=tip18",
-      frameworkUrl: buildUrl + "/SubwayCracker.framework.js?v=surfvt14-firebase-optional-1",
+      frameworkUrl: buildUrl + "/SubwayCracker.framework.js?v=player14-firebase-optional-1",
       codeUrl: buildUrl + "/SubwayCracker.wasm?v=tip18",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "GoodMedia",
@@ -82,7 +82,7 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#231f20;tou
         window.unityInstance = unityInstance;
         resizeUnityCanvas();
         focusUnityCanvas();
-        try { parent.postMessage({ type: 'SURFVT14_GAME_READY', map: 'subwaycrackers', mobile: /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) }, '*'); } catch (e) {}
+        try { parent.postMessage({ type: 'PLAYER14_GAME_READY', map: 'subwaycrackers', mobile: /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) }, '*'); } catch (e) {}
         setTimeout(() => {
           loadingCover.style.display = "none";
           logo_loaded = true;
@@ -90,10 +90,10 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#231f20;tou
       }).catch((message) => {
         var detail = message && message.message ? message.message : String(message || 'Falha desconhecida ao iniciar o jogo.');
         console.error('[Subway Crackers] Falha ao iniciar Unity:', detail);
-        var panel = document.getElementById('surfvt14-load-error');
+        var panel = document.getElementById('player14-load-error');
         panel.textContent = 'Não foi possível iniciar o Subway Crackers.\n' + detail + '\nRecarregue a página e tente novamente.';
         panel.style.display = 'block';
-        try { parent.postMessage({ type: 'SURFVT14_GAME_ERROR', map: 'subwaycrackers', message: detail }, location.origin); } catch (e) {}
+        try { parent.postMessage({ type: 'PLAYER14_GAME_ERROR', map: 'subwaycrackers', message: detail }, location.origin); } catch (e) {}
       });
     };
 
@@ -214,8 +214,8 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#231f20;tou
   function send(k,type,repeat){var e=new KeyboardEvent(type||'keydown',{key:k,code:k,bubbles:true,cancelable:true,composed:true,repeat:!!repeat});try{Object.defineProperty(e,'keyCode',{value:codes[k]||0});Object.defineProperty(e,'which',{value:codes[k]||0})}catch(x){}var c=document.querySelector('#unity-canvas');if(c){c.focus();c.dispatchEvent(e)}else{document.dispatchEvent(e)}}
   function key(e){var m=movement[norm(e.key)];if(!m)return;e.preventDefault();e.stopImmediatePropagation();send(m,e.type,e.repeat)}
   window.addEventListener('keydown',key,true);window.addEventListener('keyup',key,true);
-  window.addEventListener('message',function(e){if(e.source!==parent||e.origin!==location.origin)return;var d=e.data||{};if(d.type==='SURFVT14_KEY')send(d.key,d.eventType,d.repeat)});
-  var last=0,t=setInterval(function(){if(window.unityInstance&&window.unityInstance!==last){last=window.unityInstance;try{parent.postMessage({type:'SURFVT14_GAME_READY',map:'subwaycrackers'},'*')}catch(e){}clearInterval(t)}},500);
+  window.addEventListener('message',function(e){if(e.source!==parent||e.origin!==location.origin)return;var d=e.data||{};if(d.type==='PLAYER14_KEY')send(d.key,d.eventType,d.repeat)});
+  var last=0,t=setInterval(function(){if(window.unityInstance&&window.unityInstance!==last){last=window.unityInstance;try{parent.postMessage({type:'PLAYER14_GAME_READY',map:'subwaycrackers'},'*')}catch(e){}clearInterval(t)}},500);
 })();
 </script>
 </body>
