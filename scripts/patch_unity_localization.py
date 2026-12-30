@@ -19,6 +19,9 @@ TARGETS = [
     "public/maps/bangkok/build/bangkok/bangkok.alt.data.unityweb",
     "public/maps/venice-normal/build/venice/venice.alt.data.unityweb",
 ]
+RAW_TARGETS = [
+    "public/maps/bangkok/build/bangkok/bangkok.alt.wasm.framework.unityweb",
+]
 MAGIC = b"UnityWebData1.0\x00"
 KEY_PATTERN = re.compile(r'("FRONT_UI_TAP_TO_PLAY"\s*:\s*")SurfVT14(")')
 
@@ -116,7 +119,7 @@ def patch_bundle(bundle, label):
     return saved, replacements
 
 def main():
-    report = {"repository": REPO, "commit": SHA, "patched": [], "skipped": [], "errors": []}
+    report = {"repository": REPO, "commit": SHA, "patched": [], "raw_patched": [], "skipped": [], "errors": []}
     for path in TARGETS:
         try:
             raw = request_bytes(f"https://raw.githubusercontent.com/{REPO}/{SHA}/{path}")
@@ -154,12 +157,40 @@ def main():
         except Exception as exc:
             report["errors"].append({"file": path, "error": str(exc)})
             print("PATCH_ERROR=" + path + " :: " + str(exc), flush=True)
+    for path in RAW_TARGETS:
+        try:
+            raw = request_bytes(f"https://raw.githubusercontent.com/{REPO}/{SHA}/{path}")
+            count = raw.count(b"SurfVT14")
+            if not count:
+                report["skipped"].append({"file": path, "reason": "no raw SurfVT14 bytes"})
+                continue
+            updated = raw.replace(b"SurfVT14", b"Player14")
+            if len(updated) != len(raw) or b"SurfVT14" in updated:
+                raise ValueError("raw replacement changed the file size or left old branding")
+            target = OUT / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(updated)
+            item = {
+                "file": path,
+                "replacement_count": count,
+                "input_bytes": len(raw),
+                "output_bytes": len(updated),
+                "input_sha256": hashlib.sha256(raw).hexdigest(),
+                "output_sha256": hashlib.sha256(updated).hexdigest(),
+                "verified": True,
+            }
+            report["raw_patched"].append(item)
+            print("RAW_PATCHED=" + json.dumps(item, ensure_ascii=False), flush=True)
+        except Exception as exc:
+            report["errors"].append({"file": path, "error": str(exc)})
+            print("RAW_PATCH_ERROR=" + path + " :: " + str(exc), flush=True)
     (OUT / "patch-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     print("PATCH_SUMMARY=" + json.dumps({
         "patched_files": len(report["patched"]),
+        "raw_patched_files": len(report["raw_patched"]),
         "skipped_files": len(report["skipped"]),
         "errors": len(report["errors"]),
-        "replacement_count": sum(x["replacement_count"] for item in report["patched"] for x in item["replacements"])
+        "replacement_count": sum(x["replacement_count"] for item in report["patched"] for x in item["replacements"]) + sum(x["replacement_count"] for x in report["raw_patched"])
     }, ensure_ascii=False), flush=True)
     if report["errors"] or not report["patched"]:
         raise SystemExit(1)
