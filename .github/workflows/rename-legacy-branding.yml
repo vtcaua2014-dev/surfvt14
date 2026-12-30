@@ -1,0 +1,49 @@
+name: Rename public map branding to Player14
+
+on:
+  push:
+    paths:
+      - "scripts/rename_legacy_branding.py"
+      - ".github/workflows/rename-legacy-branding.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: player14-public-source-migration
+  cancel-in-progress: false
+
+jobs:
+  rename-public-sources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout migration script
+        uses: actions/checkout@v4
+        with:
+          ref: \${{ github.sha }}
+          fetch-depth: 1
+          sparse-checkout: |
+            scripts
+          sparse-checkout-cone-mode: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Rename all legacy public source references
+        env:
+          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: \${{ github.repository }}
+        run: python scripts/rename_legacy_branding.py
+
+      - name: Upload rename report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: player14-public-brand-migration
+          path: branding-rename-output/
+          if-no-files-found: warn
+          retention-days: 14
