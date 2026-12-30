@@ -16,7 +16,8 @@ BINARY_EXT = {".bin", ".data", ".wasm", ".resource", ".dat"}
 BRAND_BYTES = [b"SurfVT14", b"surfvt14", b"SURFVT14", b"Surf VT14", b"SURF VT14"]
 
 report = {
-    "repository": REPO, "commit": SHA, "files_seen": 0,
+    "primary_repository": REPO, "primary_commit": SHA, "repositories": [],
+    "files_seen": 0, "duplicate_assets": [],
     "source_hits": [], "binary_hits": [], "unity_asset_hits": [],
     "ocr_hits": [], "builds": [], "errors": [], "file_inventory": []
 }
@@ -193,55 +194,79 @@ def inspect_webdata(data, path):
             inspect_unity_bundle(payload, path+" :: "+name)
 
 def main():
-    api = f"https://api.github.com/repos/{REPO}/git/trees/{SHA}?recursive=1"
-    tree = json.loads(request_bytes(api, True).decode("utf-8"))["tree"]
-    blobs = [x for x in tree if x.get("type")=="blob"]
-    report["files_seen"] = len(blobs)
-    for f in blobs:
-        path, size, blobsha = f["path"], f.get("size",0), f["sha"]
-        ext = Path(path).suffix.lower()
-        # Scan every source/configuration file in the repository.
-        if ext in TEXT_EXT:
-            try:
-                raw = download(path, blobsha).read_bytes()
-                text = raw.decode("utf-8","replace")
-                for line_no, line in enumerate(text.splitlines(),1):
-                    if HIT.search(line):
-                        report["source_hits"].append({
-                            "file":path,"line":line_no,"match":HIT.search(line).group(0),
-                            "text":line[:1200]
-                        })
-            except Exception as e:
-                report["errors"].append({"file":path,"stage":"source download/scan","error":str(e)[:500]})
-        # Inspect all published Unity/WebGL payloads, including code/framework/memory.
-        if ext == ".unityweb":
-            try:
-                raw = download(path, blobsha).read_bytes()
-                inspect_webdata(raw,path)
-            except Exception as e:
-                report["errors"].append({"file":path,"stage":"unity download/decode","error":str(e)[:600]})
-        # Inspect non-.unityweb binary build artifacts too (for example the
-        # legacy SubwayCrackers .data/.wasm payload and save binaries.
-        if ext in BINARY_EXT:
-            try:
-                raw = download(path, blobsha).read_bytes()
-                inspect_webdata(raw, path)
-            except Exception as e:
-                report["errors"].append({"file":path,"stage":"binary download/scan","error":str(e)[:500]})
-        # Inspect every image tracked in the repo for a rasterized wordmark.
-        if ext in IMG_EXT:
-            try:
-                image_path = download(path, blobsha)
-                ocr_image(image_path,path)
-            except Exception as e:
-                report["errors"].append({"file":path,"stage":"image download/ocr","error":str(e)[:500]})
+    global REPO, SHA
+    primary_repo, primary_sha = REPO, SHA
+    additional = [x.strip() for x in os.environ.get("AUDIT_ADDITIONAL_REPOS", "vtcaua2014-dev/surfvt").split(",") if x.strip()]
+    targets = list(dict.fromkeys([primary_repo] + additional))
+    seen_binary_blobs = set()
+    seen_image_blobs = set()
+
+    for target_repo in targets:
+        REPO = target_repo
+        if target_repo == primary_repo:
+            SHA = primary_sha
+        else:
+            commit_url = f"https://api.github.com/repos/{REPO}/commits/HEAD"
+            SHA = json.loads(request_bytes(commit_url, True).decode("utf-8"))["sha"]
+
+        api = f"https://api.github.com/repos/{REPO}/git/trees/{SHA}?recursive=1"
+        tree = json.loads(request_bytes(api, True).decode("utf-8"))["tree"]
+        blobs = [x for x in tree if x.get("type")=="blob"]
+        report["repositories"].append({"repository": REPO, "commit": SHA, "files": len(blobs)})
+        report["files_seen"] += len(blobs)
+        print(f"SCANNING_REPOSITORY={REPO} COMMIT={SHA} FILES={len(blobs)}", flush=True)
+
+        for f in blobs:
+            path, size, blobsha = f["path"], f.get("size",0), f["sha"]
+            label = f"{REPO}:{path}"
+            ext = Path(path).suffix.lower()
+
+            if ext in TEXT_EXT:
+                try:
+                    raw = download(path, blobsha).read_bytes()
+                    source_text = raw.decode("utf-8","replace")
+                    for line_no, line in enumerate(source_text.splitlines(),1):
+                        match = HIT.search(line)
+                        if match:
+                            report["source_hits"].append({
+                                "file":label,"line":line_no,"match":match.group(0),
+                                "text":line[:1200]
+                            })
+                except Exception as e:
+                    report["errors"].append({"file":label,"stage":"source download/scan","error":str(e)[:500]})
+
+            if ext == ".unityweb" or ext in BINARY_EXT:
+                if blobsha in seen_binary_blobs:
+                    report["duplicate_assets"].append({"file":label,"sha":blobsha,"kind":"binary"})
+                else:
+                    seen_binary_blobs.add(blobsha)
+                    try:
+                        raw = download(path, blobsha).read_bytes()
+                        inspect_webdata(raw,label)
+                    except Exception as e:
+                        report["errors"].append({"file":label,"stage":"binary download/decode","error":str(e)[:600]})
+
+            if ext in IMG_EXT:
+                if blobsha in seen_image_blobs:
+                    report["duplicate_assets"].append({"file":label,"sha":blobsha,"kind":"image"})
+                else:
+                    seen_image_blobs.add(blobsha)
+                    try:
+                        image_path = download(path, blobsha)
+                        ocr_image(image_path,label)
+                    except Exception as e:
+                        report["errors"].append({"file":label,"stage":"image download/ocr","error":str(e)[:500]})
+
     report["summary"] = {
+        "repositories_scanned":len(report["repositories"]),
+        "files_seen":report["files_seen"],
         "source_hits":len(report["source_hits"]),
         "binary_files_with_hits":len(report["binary_hits"]),
         "unity_serialized_hits":len(report["unity_asset_hits"]),
         "ocr_hits":len(report["ocr_hits"]),
         "unity_containers":len(report["file_inventory"]),
         "unityfs_builds_parsed":len(report["builds"]),
+        "duplicate_assets_skipped":len(report["duplicate_assets"]),
         "errors":len(report["errors"])
     }
     out = OUT / "branding-audit.json"
@@ -249,17 +274,18 @@ def main():
     summary = OUT / "summary.txt"
     summary.write_text(
         json.dumps(report["summary"],ensure_ascii=False,indent=2)+"\n\n"+
+        "REPOSITORIES\n"+json.dumps(report["repositories"],ensure_ascii=False,indent=2)+"\n\n"+
         "SOURCE HITS\n"+json.dumps(report["source_hits"],ensure_ascii=False,indent=2)+"\n\n"+
         "UNITY ASSET HITS\n"+json.dumps(report["unity_asset_hits"],ensure_ascii=False,indent=2)+"\n\n"+
         "OCR HITS\n"+json.dumps(report["ocr_hits"],ensure_ascii=False,indent=2)+"\n\n"+
         "ERRORS\n"+json.dumps(report["errors"],ensure_ascii=False,indent=2),
         encoding="utf-8")
-    print("BRANDING_AUDIT_SUMMARY="+json.dumps(report["summary"],ensure_ascii=False))
-    print("SOURCE_HITS="+json.dumps(report["source_hits"],ensure_ascii=False))
-    print("UNITY_ASSET_HITS="+json.dumps(report["unity_asset_hits"],ensure_ascii=False))
-    print("OCR_HITS="+json.dumps(report["ocr_hits"],ensure_ascii=False))
-    print("ERRORS="+json.dumps(report["errors"],ensure_ascii=False))
-    print("REPORT="+str(out))
+    print("BRANDING_AUDIT_SUMMARY="+json.dumps(report["summary"],ensure_ascii=False), flush=True)
+    print("SOURCE_HITS="+json.dumps(report["source_hits"],ensure_ascii=False), flush=True)
+    print("UNITY_ASSET_HITS="+json.dumps(report["unity_asset_hits"],ensure_ascii=False), flush=True)
+    print("OCR_HITS="+json.dumps(report["ocr_hits"],ensure_ascii=False), flush=True)
+    print("ERRORS="+json.dumps(report["errors"],ensure_ascii=False), flush=True)
+    print("REPORT="+str(out), flush=True)
 
 if __name__ == "__main__":
     main()
