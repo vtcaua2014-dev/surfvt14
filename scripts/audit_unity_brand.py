@@ -64,6 +64,12 @@ def walk_strings(value, where="$", depth=0):
     if isinstance(value, str):
         for m in HIT.finditer(value):
             yield {"field": where, "match": m.group(0), "context": value[max(0,m.start()-100):m.end()+100]}
+    elif isinstance(value, (bytes, bytearray, memoryview)) and len(value) <= 33554432:
+        raw = bytes(value)
+        for encoding in ("utf-8", "utf-16le"):
+            decoded = raw.decode(encoding, "ignore")
+            for m in HIT.finditer(decoded):
+                yield {"field": where + " [" + encoding + "]", "match": m.group(0), "context": decoded[max(0,m.start()-100):m.end()+100]}
     elif isinstance(value, dict):
         for k,v in value.items():
             yield from walk_strings(v, f"{where}.{k}", depth+1)
