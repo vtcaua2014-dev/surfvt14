@@ -22,7 +22,7 @@ jobs:
       - name: Checkout migration script
         uses: actions/checkout@v4
         with:
-          ref: \${{ github.sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 1
           sparse-checkout: |
             scripts
@@ -35,8 +35,8 @@ jobs:
 
       - name: Rename all legacy public source references
         env:
-          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
-          GITHUB_REPOSITORY: \${{ github.repository }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: python scripts/rename_legacy_branding.py
 
       - name: Upload rename report
