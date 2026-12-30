@@ -12,6 +12,7 @@ OUT.mkdir(exist_ok=True)
 HIT = re.compile(r"surf[\s._-]*vt[\s._-]*14", re.I)
 TEXT_EXT = {".html",".htm",".js",".mjs",".cjs",".css",".json",".md",".txt",".xml",".yaml",".yml",".ts",".tsx",".jsx",".vue",".svg"}
 IMG_EXT = {".png",".jpg",".jpeg",".webp",".bmp",".tga"}
+BINARY_EXT = {".bin", ".data", ".wasm", ".resource", ".dat"}
 BRAND_BYTES = [b"SurfVT14", b"surfvt14", b"SURFVT14", b"Surf VT14", b"SURF VT14"]
 
 report = {
@@ -219,6 +220,14 @@ def main():
                 inspect_webdata(raw,path)
             except Exception as e:
                 report["errors"].append({"file":path,"stage":"unity download/decode","error":str(e)[:600]})
+        # Inspect non-.unityweb binary build artifacts too (for example the
+        # legacy SubwayCrackers .data/.wasm payload and save binaries.
+        if ext in BINARY_EXT:
+            try:
+                raw = download(path, blobsha).read_bytes()
+                inspect_webdata(raw, path)
+            except Exception as e:
+                report["errors"].append({"file":path,"stage":"binary download/scan","error":str(e)[:500]})
         # Inspect every image tracked in the repo for a rasterized wordmark.
         if ext in IMG_EXT:
             try:
