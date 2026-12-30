@@ -22,7 +22,7 @@ jobs:
       - name: Checkout patch tooling
         uses: actions/checkout@v4
         with:
-          ref: \${{ github.sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 1
           sparse-checkout: |
             scripts
@@ -38,9 +38,9 @@ jobs:
 
       - name: Patch localization and verify rebuilt Unity bundles
         env:
-          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
-          GITHUB_REPOSITORY: \${{ github.repository }}
-          GITHUB_SHA: \${{ github.sha }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_SHA: ${{ github.sha }}
         run: python scripts/patch_unity_localization.py
 
       - name: Upload patched bundles for inspection
