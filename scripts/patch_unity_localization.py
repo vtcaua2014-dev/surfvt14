@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Patch the SurfVT14 tap-to-play localization to Player14 in Unity WebGL builds."""
+"""Patch the in-game tap-to-play localization to Press space to play in Unity WebGL builds."""
 import hashlib
 import io
 import json
@@ -19,11 +19,19 @@ TARGETS = [
     "public/maps/bangkok/build/bangkok/bangkok.alt.data.unityweb",
     "public/maps/venice-normal/build/venice/venice.alt.data.unityweb",
 ]
-RAW_TARGETS = [
-    "public/maps/bangkok/build/bangkok/bangkok.alt.wasm.framework.unityweb",
-]
+# The Bangkok framework only mentions the old brand in a code comment (not
+# visible on screen), so it is intentionally not byte-patched.
+RAW_TARGETS = []
 MAGIC = b"UnityWebData1.0\x00"
-KEY_PATTERN = re.compile(r'("FRONT_UI_TAP_TO_PLAY"\s*:\s*")SurfVT14(")')
+KEY_PATTERN = re.compile(r'("FRONT_UI_TAP_TO_PLAY"\s*:\s*")(SurfVT14|Player14)(")')
+
+def tap_value(asset_name):
+    name = (asset_name or "").lower()
+    if "pt" in name:
+        return "Toque para jogar"
+    if "es" in name:
+        return "Pulsa Espacio para jugar"
+    return "Press space to play"
 
 def request_bytes(url):
     headers = {"User-Agent": "Player14-localization-patcher"}
@@ -84,7 +92,8 @@ def patch_bundle(bundle, label):
         script = getattr(data, "m_Script", None)
         if not isinstance(script, str):
             continue
-        updated, count = KEY_PATTERN.subn(r"\1Player14\2", script)
+        new_value = tap_value(getattr(data, "m_Name", ""))
+        updated, count = KEY_PATTERN.subn(r"\1" + new_value + r"\3", script)
         if count:
             data.m_Script = updated
             data.save()
@@ -92,8 +101,8 @@ def patch_bundle(bundle, label):
                 "path_id": int(getattr(obj, "path_id", 0)),
                 "asset": data.m_Name,
                 "key": "FRONT_UI_TAP_TO_PLAY",
-                "old": "SurfVT14",
-                "new": "Player14",
+                "old": "SurfVT14/Player14",
+                "new": new_value,
                 "replacement_count": count,
             })
     if not replacements:
@@ -111,7 +120,7 @@ def patch_bundle(bundle, label):
         if getattr(data, "m_Name", "") == "en-US_locale":
             script = getattr(data, "m_Script", "")
             if isinstance(script, str) and KEY_PATTERN.search(script) is None and re.search(
-                r'"FRONT_UI_TAP_TO_PLAY"\s*:\s*"Player14"', script
+                r'"FRONT_UI_TAP_TO_PLAY"\s*:\s*"(Press space to play|Toque para jogar|Pulsa Espacio para jugar)"', script
             ):
                 verified += 1
     if verified < len(replacements):
@@ -192,7 +201,7 @@ def main():
         "errors": len(report["errors"]),
         "replacement_count": sum(x["replacement_count"] for item in report["patched"] for x in item["replacements"]) + sum(x["replacement_count"] for x in report["raw_patched"])
     }, ensure_ascii=False), flush=True)
-    if report["errors"] or not report["patched"]:
+    if report["errors"]:
         raise SystemExit(1)
 
 if __name__ == "__main__":

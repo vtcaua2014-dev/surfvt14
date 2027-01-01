@@ -1,4 +1,4 @@
-name: Patch SurfVT14 localization to Player14
+name: Patch in-game tap-to-play text to Press space to play
 
 on:
   push:
@@ -45,18 +45,17 @@ jobs:
           GITHUB_SHA: ${{ github.sha }}
         run: python scripts/patch_unity_localization.py
 
-      - name: Commit verified Player14 replacements
+      - name: Commit verified tap-to-play replacements
         run: |
           cp patched-output/public/maps/bangkok/build/bangkok/bangkok.alt.data.unityweb public/maps/bangkok/build/bangkok/bangkok.alt.data.unityweb
           cp patched-output/public/maps/venice-normal/build/venice/venice.alt.data.unityweb public/maps/venice-normal/build/venice/venice.alt.data.unityweb
-          cp patched-output/public/maps/bangkok/build/bangkok/bangkok.alt.wasm.framework.unityweb public/maps/bangkok/build/bangkok/bangkok.alt.wasm.framework.unityweb
-          git add public/maps/bangkok/build/bangkok/bangkok.alt.data.unityweb public/maps/venice-normal/build/venice/venice.alt.data.unityweb public/maps/bangkok/build/bangkok/bangkok.alt.wasm.framework.unityweb
+          git add public/maps/bangkok/build/bangkok/bangkok.alt.data.unityweb public/maps/venice-normal/build/venice/venice.alt.data.unityweb
           if git diff --cached --quiet; then
             echo "No verified binary changes to commit."
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "Replace legacy in-game branding with Player14"
+            git commit -m "Show Press space to play on the in-game start screen"
             git push origin HEAD:main
           fi
 
@@ -64,7 +63,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: player14-patched-unity-localizations
+          name: press-space-to-play-patched-unity-localizations
           path: patched-output/
           if-no-files-found: warn
           retention-days: 14
